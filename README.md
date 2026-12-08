@@ -1,66 +1,61 @@
 # JobPilot
 
-Daily remote job search for AI automation roles. JobPilot searches public job boards twice a day, keeps junior and mid-level remote jobs from anywhere in the world posted in the last 3 days (jobs limited to one country are kept and labelled), scores how well each one fits my resume with AI, writes a tailored resume and cover note for the best matches, and logs everything to a Google Sheet.
+A multi-agent system that runs my remote job search. Built with **LangGraph** and the **OpenAI API**, five agents search worldwide for junior and mid-level AI automation jobs and freelance work, tailor my resume for each match, prepare every application, keep a Google Sheet up to date, and email me an interview prep pack when a company invites me to interview. Email applications are only sent after I approve each one.
 
 ```mermaid
 flowchart LR
-    A[Schedule<br/>07:37 + 19:07 IST] --> B[8 job sources]
-    B --> C[Rule filters<br/>≤3 days · junior/mid · remote · worldwide]
-    C --> D[Skip jobs already seen<br/>SQLite]
-    D --> E[AI fit score 0–100<br/>+ what they want]
-    E -->|score ≥ 60| F[Tailored resume .docx<br/>+ cover note]
-    F --> G[Google Sheet<br/>Status: New match]
-    G --> H[I review and apply<br/>update Status]
+    S{{Supervisor<br/>routes by mode}} -->|daily| A[Search agent<br/>8 sources · filters · AI fit score]
+    A --> B[Resume agent<br/>tailored .docx + cover note]
+    B --> C[Apply agent<br/>email draft / form answers / outreach]
+    C --> D[Interview prep agent<br/>Status = Interview → prep email]
+    D --> E[Sheet agent<br/>only writer to Google Sheets]
+    E --> F[Daily digest email]
+    S -->|approve| H[Approval step<br/>you approve each email] --> E
+    S -->|prep| D
 ```
 
-## Sources
-| Source | What it covers |
+## The agents
+| Agent | What it does |
 | --- | --- |
-| Himalayas, Remote OK, Remotive, Jobicy, We Work Remotely | Large remote-only job boards (official APIs / RSS) |
-| Arbeitnow | European tech jobs, remote ones only |
-| Hacker News "Who is hiring?" | Monthly thread where startups post |
-| Greenhouse / Lever / Ashby | Career pages of startups you list in `profile.toml` |
+| **Search** | Pulls from Himalayas, Remote OK, Remotive, Jobicy, Arbeitnow, We Work Remotely, Hacker News "Who is hiring?" and startup career pages (Greenhouse, Lever, Ashby). Rule filters (posted ≤ 3 days, junior/mid, relevance, duplicates), then the LLM scores fit 0–100, summarises what the company wants and labels level and freelance. |
+| **Resume** | Writes a tailored, ATS-friendly `.docx` and a cover note for each match, using only facts from my resume. Code removes any skill, company or project the model invents. |
+| **Apply** | Detects how to apply (email address in the post, or a form). Drafts the application email, a short LinkedIn note and ready answers for common form questions. Email drafts wait for approval; it never sends anything itself. |
+| **Sheet** | The only agent that writes to Google Sheets. Other agents queue `append` / `update` requests in the graph state. |
+| **Interview prep** | When I set a row's Status to `Interview`, it builds a prep pack (likely questions with answers from my real experience, STAR stories, technical topics, gaps, questions to ask) and emails it to me once. |
 
-LinkedIn, Indeed, Glassdoor and Upwork are not scraped: their terms forbid it and accounts get banned. Use their own job alerts for those.
+**Approval step (human in the loop):** `python -m jobpilot.main approve` shows each email draft. Nothing is sent unless I press `s`; I can also edit, skip or stop.
 
-## Why it doesn't click "Apply" for you
-Each company's application form is different (custom questions, logins, CAPTCHAs), and auto-submitted applications are often filtered out or get accounts flagged. JobPilot does the slow part (finding, filtering, matching and tailoring) and leaves the final click to you, which takes about 2 minutes per job.
+## Sources
+Only public APIs and RSS feeds. LinkedIn, Indeed, Glassdoor, Upwork and Fiverr are not scraped: their terms forbid it. I use their own job alerts for those.
 
-## Truthful tailoring
-Your resume lives in `master_resume.json`, which is git-ignored so personal details stay private; `master_resume.example.json` shows the format. The AI may only choose, reorder and rephrase facts from that file. Code in `ai.validate_tailored` removes any skill, company or project the model invents. Always skim a tailored resume before sending it.
+## Truthful by design
+`master_resume.json` (git-ignored, personal) is the single source of facts; `master_resume.example.json` shows the format. Every prompt forbids invented experience, and `ai.validate_tailored` enforces it in code. I read every email before it goes out.
 
 ## Setup
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env        # add your OpenAI key and Google Sheet id
-cp master_resume.example.json master_resume.json   # then add your details
-pytest -q                   # 25 offline tests
-python -m jobpilot.main --dry-run   # search + filter only, prints the top matches
-python -m jobpilot.main             # full run
+bash scripts/first_run.sh                        # venv, packages, tests, free test search
+cp master_resume.example.json master_resume.json # then add your details
+cp .env.example .env                             # OpenAI key, Sheet id, Gmail app password
 ```
+- **Google Sheet:** create a service account, enable the Sheets API, download its key as `google-credentials.json`, and share the sheet (Editor) with the service account email.
+- **Gmail:** turn on 2-Step Verification, create an app password at myaccount.google.com/apppasswords, and put it in `.env`. Without it, emails are saved to `output/outbox/` instead of sent.
 
-### Google Sheet
-1. In Google Cloud Console, create a project, enable the **Google Sheets API**, create a **service account** and download its JSON key as `google-credentials.json`.
-2. Create a Google Sheet and share it (Editor) with the service account's email.
-3. Put the sheet id in `.env` as `GOOGLE_SHEET_ID`. Without it, results go to `output/jobs.csv`.
-
-### Run it every day
-GitHub Actions (`.github/workflows/daily.yml`) runs at 07:37 and 19:07 IST. Add four repository secrets: `OPENAI_API_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_CREDENTIALS_JSON` (the whole key file) and `MASTER_RESUME_JSON` (your full resume file). Tailored resumes are attached to each run as a downloadable artifact.
-
-On a server instead: `crontab -e` and add
+## Daily use
+```bash
+python -m jobpilot.main              # full run (search → resume → apply → prep → sheet → digest)
+python -m jobpilot.main approve      # review and send email applications
+python -m jobpilot.main prep         # only check for new interviews
+python -m jobpilot.main --dry-run    # search + filter only, writes nothing
+bash scripts/install_schedule.sh     # run automatically at 07:37 and 19:07 on this Mac
 ```
-7 2,14 * * * cd /home/ubuntu/jobpilot && .venv/bin/python -m jobpilot.main >> logs.txt 2>&1
-```
+The agents run on my Mac, so tailored resumes, drafts and approvals stay together. GitHub Actions runs the 41 tests (with the real LangGraph) on every push.
 
 ## Junior roles and freelance work
-- Junior, entry-level, graduate and fresher roles are detected from the title (and the AI's reading of the posting), searched for explicitly, and ranked first.
-- Freelance, contract and part-time work is detected from the job type, title and description, plus an extra contractor search on Himalayas. The sheet shows **Level** and **Freelance / Contract** columns.
-- `work_type` in `profile.toml`: `"both"` (default), `"fulltime"` or `"freelance"`.
-- Freelance marketplaces (Upwork, Fiverr) are not searched: their terms forbid automated access. Use their own saved-search alerts.
+- Junior, entry-level, graduate and fresher roles are searched for, detected and ranked first.
+- Freelance, contract and part-time work is detected and shown in its own column. `work_type` in `profile.toml`: `"both"`, `"fulltime"` or `"freelance"`.
 
 ## Tuning
-Edit `profile.toml`: search terms, words that exclude a title (e.g. "senior"), junior and freelance keywords, work type, location limits, max age, minimum fit score, startup career pages to watch.
+`profile.toml`: search terms, excluded title words, junior and freelance keywords, work type, location rules, max age, minimum fit score, startup career pages to watch.
 
 ## Cost
-About 2 AI calls per new matching job with gpt-4o-mini, typically a few US cents per day.
+gpt-4o-mini, about 3 calls per new match (fit, resume, application pack) plus one per interview: typically a few US cents a day.
