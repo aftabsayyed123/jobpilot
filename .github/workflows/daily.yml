@@ -1,17 +1,17 @@
-name: JobPilot daily search
+name: Tests
 
+# The agents run on my Mac (scripts/install_schedule.sh) so tailored resumes,
+# email drafts and approvals stay in one place. GitHub runs the test suite on
+# every change, with the real LangGraph installed.
 on:
-  schedule:
-    # Times are UTC. 02:07 UTC = 07:37 IST (catches the US afternoon/evening posts)
-    #                13:37 UTC = 19:07 IST (catches EU daytime and US morning posts)
-    - cron: "7 2 * * *"
-    - cron: "37 13 * * *"
-  workflow_dispatch: {}   # "Run workflow" button for a manual run
+  push:
+  pull_request:
+  workflow_dispatch: {}
 
 jobs:
-  search:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,37 +20,3 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pytest -q
-
-      # Remember which jobs were already seen between runs
-      - uses: actions/cache/restore@v4
-        with:
-          path: data
-          key: jobpilot-db-${{ github.run_id }}
-          restore-keys: jobpilot-db-
-
-      - name: Write private files from secrets (skipped if not set yet)
-        env:
-          GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
-          MASTER_RESUME_JSON: ${{ secrets.MASTER_RESUME_JSON }}
-        run: |
-          [ -n "$GOOGLE_CREDENTIALS_JSON" ] && printf '%s' "$GOOGLE_CREDENTIALS_JSON" > google-credentials.json || true
-          [ -n "$MASTER_RESUME_JSON" ] && printf '%s' "$MASTER_RESUME_JSON" > master_resume.json || true
-
-      - name: Run JobPilot
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
-        run: python -m jobpilot.main
-
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: data
-          key: jobpilot-db-${{ github.run_id }}
-
-      - name: Upload tailored resumes
-        uses: actions/upload-artifact@v4
-        with:
-          name: tailored-resumes-${{ github.run_id }}
-          path: output/
-          retention-days: 30
