@@ -196,3 +196,50 @@ def test_non_ai_title_kept_only_with_several_core_terms(profile):
     strong = make_job("Software Engineer", company="B", desc="Build LLM agents with LangGraph, RAG pipelines and n8n workflow automation.")
     kept, _ = filters.apply_filters([weak, strong], profile, now=NOW)
     assert [j.company for j in kept] == ["B"]
+
+
+# Shapes the model actually returned on the first live run (8 Dec 2026)
+
+def _fake_client(payload):
+    msg = SimpleNamespace(content=json.dumps(payload))
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+        create=lambda **kw: SimpleNamespace(choices=[SimpleNamespace(message=msg)]))))
+
+
+def test_fit_accepts_list_for_text_fields():
+    payload = {"fit_score": 70, "level": "mid", "is_freelance": False,
+               "what_they_want": ["Experience with prompt design", "diagnosis to delivery"],
+               "matched_skills": "n8n, RAG", "missing_skills": [], "reason": "ok"}
+    fit = ai.score_fit(_fake_client(payload), "m", make_job(), RESUME)
+    assert fit.what_they_want == "Experience with prompt design diagnosis to delivery"
+    assert fit.matched_skills == ["n8n", "RAG"]
+
+
+def _tailor_payload(bullets):
+    return {"headline": "h", "summary": "s", "skills": RESUME["skills"][:12],
+            "experience_bullets": bullets, "project_order": [], "cover_note": "c"}
+
+
+def test_tailor_flat_bullet_list_falls_back_to_original_bullets():
+    t = ai.tailor(_fake_client(_tailor_payload(["Diagnosed and resolved issues", "Handled escalations"])), "m", make_job(), RESUME)
+    assert t is not None
+    for e in RESUME["experience"]:
+        assert t.experience_bullets[e["company"]] == e["bullets"][:4]
+
+
+def test_tailor_list_of_company_objects_is_used():
+    company = RESUME["experience"][0]["company"]
+    t = ai.tailor(_fake_client(_tailor_payload([{"company": company, "bullets": ["Rephrased bullet"]}])), "m", make_job(), RESUME)
+    assert t.experience_bullets[company] == ["Rephrased bullet"]
+
+
+def test_prompts_format_without_errors():
+    j = make_job()
+    ai.FIT_PROMPT.format(resume="{}", title=j.title, company=j.company, location=j.location, description=j.description)
+    ai.TAILOR_PROMPT.format(resume="{}", title=j.title, company=j.company, what_they_want="x", description=j.description)
+
+
+def test_portuguese_titles_dropped(profile):
+    jobs = [make_job(t, company=t) for t in ["22768-Cientista de Dados", "Analista de Automações Júnior", "Junior BI Analyst (Finance Data)"]]
+    kept, _ = filters.apply_filters(jobs, profile, now=NOW)
+    assert kept == []
