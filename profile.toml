@@ -1,0 +1,38 @@
+# JobPilot search profile: edit this file to change what gets found.
+
+# Words searched on boards that support search
+search_terms = ["ai automation", "automation engineer", "n8n", "workflow automation", "ai agent", "llm engineer", "rag", "zapier make automation", "ai integration"]
+jobicy_tags = ["automation", "python", "ai"]
+
+# Core AI-automation terms. A job is kept only if its TITLE has one of these,
+# or its description mentions at least `min_core_terms_in_description` different ones.
+must_match_any = [" ai ", "ai-", "automation", "n8n", "make.com", "zapier", "ai agent", "agentic", "llm", "rag ", "retrieval-augmented", "langchain", "langgraph", "openai", "chatbot", "conversational ai", "workflow automation", "no-code", "low-code", "ai engineer", "ai builder", "ai integration", "ai developer", "prompt engineer", "gpt", "generative ai", "genai", "ai solutions", "ai operations"]
+min_core_terms_in_description = 3
+
+# Dropped if the TITLE contains any of these (too senior / wrong field / not English)
+exclude_title_words = [
+  "senior", "sr.", "sr ", "staff", "principal", "lead", "head of", "director", "manager", "vp ", "architect", "intern", "phd",
+  "research scientist", "data scientist", "data engineer", "data analyst", "frontend", "front-end", " ios ", "android",
+  "sales", "account executive", "marketing", "accountant", "bookkeep", "legal", "lawyer", "privacy", "recruiter",
+  "evangelist", "qa ", "quality", "test automation", "sdet", "security", "devops", " sre ", "hardware", "embedded",
+  "industrial automation", "plc", "scada",
+  "engenheiro", "desenvolvedor", "pleno", "h/f", "m/w/d", "(w/m/d)", "chargé", "administrateur", "entwickler", "ingeniero", "desarrollador"
+]
+
+# Search is worldwide. Jobs limited to one country/region are KEPT and labelled
+# "Region-locked" in the sheet. Set to true to drop them instead.
+drop_region_locked = false
+# Words that mark a job as limited to people living in one country/region
+exclude_location_words =["us only", "usa only", "united states only", "must be based in the us", "us citizens", "uk only", "eu only", "canada only", "security clearance"]
+
+max_age_days = 3        # only jobs posted in the last 3 days
+min_fit_score = 60      # AI fit score (0–100) needed to tailor a resume
+max_tailored_per_run = 15
+
+himalayas_seniority = ["Entry-level", "Mid-level"]
+
+# Startup career pages to watch (Greenhouse / Lever / Ashby slugs)
+[ats_companies]
+greenhouse = []
+lever = []
+ashby = []

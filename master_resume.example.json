@@ -1,0 +1,139 @@
+{
+  "name": "Aftab Sayyed",
+  "contact": "Pune, India · your.email@example.com · github.com/aftabsayyed123 · linkedin.com/in/aftab-sayyed-18b818214",
+  "headline": "AI Automation Specialist | Workflow Automation (n8n, Make) | Technical Support & CRM",
+  "summary": "AI Automation Specialist with 7+ years of technical support, customer operations and process-improvement experience at VOIS (Vodafone), Tech Mahindra and Concentrix. Builds end-to-end AI workflows and agents with n8n, Make, Python, OpenAI/LLM APIs, RAG (Qdrant) and REST API/webhook integrations, connecting CRMs (Salesforce, Zoho), Google Sheets, Stripe and booking platforms (Bókun, Viator, GetYourGuide). Works effectively with cross-functional teams across IT, billing, network operations, sales and retention.",
+  "skills": [
+    "n8n",
+    "Make (Integromat)",
+    "AI Agents",
+    "LangGraph",
+    "OpenAI API",
+    "Google Gemini",
+    "Prompt Engineering",
+    "RAG",
+    "Qdrant",
+    "Vector Databases",
+    "Chatbots",
+    "Human-in-the-Loop Workflows",
+    "Python",
+    "FastAPI",
+    "Pydantic",
+    "REST APIs",
+    "Webhooks",
+    "JSON",
+    "SQL",
+    "Excel",
+    "Google Sheets",
+    "Docker",
+    "GitHub Actions",
+    "pytest",
+    "Error Monitoring & Logging",
+    "Salesforce CRM",
+    "Zoho CRM",
+    "Stripe",
+    "Bókun",
+    "Viator",
+    "GetYourGuide",
+    "Technical Troubleshooting",
+    "Root Cause Analysis",
+    "Ticket Triage",
+    "Escalation Management",
+    "SLA Adherence",
+    "Process Improvement",
+    "Customer Retention",
+    "Cross-Functional Collaboration",
+    "Stakeholder Communication",
+    "Documentation",
+    "Training & Onboarding"
+  ],
+  "experience": [
+    {
+      "company": "VOIS (Vodafone Intelligent Solutions)",
+      "title": "Senior Technical Support Executive",
+      "dates": "06/2022 – Present",
+      "location": "Pune, India",
+      "bullets": [
+        "Diagnose and resolve complex technical issues over phone, webchat and video calls, using root cause analysis to cut repeat incidents.",
+        "Collaborate with cross-functional teams (IT, network operations, billing and escalation desks) to resolve multi-team issues within SLA.",
+        "Identify repetitive support tasks and document workflows as candidates for automation, chatbots and self-service.",
+        "Install operating systems and configure business applications to support a systems overhaul.",
+        "Handle disaster-recovery troubleshooting under tight deadlines, keeping service disruption to a minimum.",
+        "Provide real-time technical support to internal staff, improving team productivity and first-contact resolution.",
+        "Upskilling in Python, cloud deployment, RAG and AI agents through company-sponsored Skillsoft (Percipio) learning."
+      ]
+    },
+    {
+      "company": "Tech Mahindra",
+      "title": "Customer Retention Advisor",
+      "dates": "10/2020 – 06/2022",
+      "location": "Pune, India",
+      "bullets": [
+        "Resolved issues for at-risk customers and negotiated renewals and retention offers within approved limits, protecting recurring revenue.",
+        "Analysed customer complaint data to find churn trends and early warning signs, and shared insights with sales and retention teams.",
+        "Built customer-behaviour reports that informed data-driven retention strategies and upsell and cross-sell opportunities.",
+        "Worked with sales, quality and operations teams to turn customer feedback into process improvements."
+      ]
+    },
+    {
+      "company": "Concentrix",
+      "title": "Customer Service Executive – Technical Support",
+      "dates": "07/2019 – 10/2020",
+      "location": "Pune, India",
+      "bullets": [
+        "Resolved billing and hardware technical issues across phone, chat and email, maintaining high customer satisfaction scores.",
+        "Managed customer records in the CRM in line with data-privacy and confidentiality requirements.",
+        "Handled complex complaints and escalations professionally, delivering favourable resolutions.",
+        "Supported on-the-job training (OJT) for new hire batches and mentored colleagues on difficult calls.",
+        "Monitored service processes and recommended improvements to raise CSAT."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "SupportPilot – AI Customer Support Agent (live)",
+      "tech": "Python, LangGraph, FastAPI, OpenAI, Qdrant, n8n, Docker, Caddy, GitHub Actions",
+      "link": "https://54-206-181-199.sslip.io/demo/",
+      "bullets": [
+        "LangGraph agent that routes each message to order lookup, RAG policy answers or human escalation.",
+        "RAG over help-centre docs in Qdrant with sources and a safe handoff; 21-case evaluation set incl. prompt injection.",
+        "Human-in-the-loop review for risky cases; tickets logged to Google Sheets via n8n.",
+        "Deployed with Docker Compose and Caddy HTTPS; CI with GitHub Actions; 42 automated tests; logging and AI cost tracking."
+      ]
+    },
+    {
+      "name": "Hidden Gems Travel – AI Booking & Dispatch",
+      "tech": "n8n, Python, Stripe, Bókun API, Google Sheets, Telegram",
+      "link": "https://github.com/aftabsayyed123/hidden-gems-travel",
+      "bullets": [
+        "Multilingual (EN/IT/ES/FR/PT) booking agent with server-side pricing in Python.",
+        "HMAC-signed Bókun API bookings, Stripe Checkout and payment webhooks.",
+        "Driver dispatch with Accept/Decline buttons and a Google Sheets cash ledger; error handler with email alerts."
+      ]
+    },
+    {
+      "name": "LeadFlow AI 2.0 – Lead Qualification & CRM",
+      "tech": "n8n, OpenAI, Zoho CRM, Gmail",
+      "link": "https://github.com/aftabsayyed123/leadflow-ai-automation",
+      "bullets": [
+        "Validates and de-duplicates leads, scores them with AI and creates them in Zoho CRM.",
+        "Drafts personalised sales emails that a person approves before sending; error workflow with alerts."
+      ]
+    },
+    {
+      "name": "Freelance OTA & Booking Platform Setup",
+      "tech": "Bókun, Viator, GetYourGuide",
+      "link": "",
+      "bullets": [
+        "Set up Bókun accounts and onboarded tour products across Bókun, Viator and GetYourGuide, including availability sync.",
+        "Worked with operators and partner teams across time zones, tracking progress in shared reporting sheets."
+      ]
+    }
+  ],
+  "education": [
+    "Bachelor of Computer Applications (BCA) — Abeda Inamdar Senior College, Pune | 2021",
+    "HSC — Poona College, Pune | 2018",
+    "SSC — Kroot Memorial School, Pune | 2016",
+    "Ongoing: Skillsoft (Percipio) learning path in Python, Cloud Deployment, RAG and AI Agents"
+  ]
+}
