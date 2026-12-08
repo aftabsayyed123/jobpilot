@@ -100,7 +100,8 @@ def test_filters_global_by_default_keeps_and_labels_region_locked(profile):
     assert profile.drop_region_locked is False
     kept, stats = filters.apply_filters(_mixed_jobs(), profile, now=NOW)
     assert {j.title: j.region_locked for j in kept} == {"AI Automation Engineer": False, "n8n Developer": True}
-    assert stats == {"fetched": 6, "old": 1, "level": 1, "location": 0, "irrelevant": 1, "duplicate": 1, "kept": 2}
+    assert {k: stats[k] for k in ("fetched", "old", "level", "location", "irrelevant", "duplicate", "kept")} == \
+        {"fetched": 6, "old": 1, "level": 1, "location": 0, "irrelevant": 1, "duplicate": 1, "kept": 2}
 
 
 def test_filters_can_drop_region_locked(profile):
@@ -243,3 +244,43 @@ def test_portuguese_titles_dropped(profile):
     jobs = [make_job(t, company=t) for t in ["22768-Cientista de Dados", "Analista de Automações Júnior", "Junior BI Analyst (Finance Data)"]]
     kept, _ = filters.apply_filters(jobs, profile, now=NOW)
     assert kept == []
+
+
+# ---------- junior / freelance ----------
+
+def test_junior_and_freelance_detection(profile):
+    jobs = [
+        make_job("Junior AI Automation Engineer", company="A"),
+        make_job("AI Engineer I", company="B"),
+        make_job("AI Automation Specialist", company="C", job_type="Contractor"),
+        make_job("n8n Developer (Freelance)", company="D"),
+        make_job("AI Automation Engineer", company="E"),
+    ]
+    kept, stats = filters.apply_filters(jobs, profile, now=NOW)
+    by = {j.company: (j.is_junior, j.is_freelance) for j in kept}
+    assert by == {"A": (True, False), "B": (True, False), "C": (False, True), "D": (False, True), "E": (False, False)}
+    assert stats["junior"] == 2 and stats["freelance"] == 2
+
+
+def test_work_type_setting(profile):
+    jobs = [make_job("AI Automation Engineer", company="Full"), make_job("AI Automation Engineer", company="Gig", job_type="Contract")]
+    profile.work_type = "freelance"
+    assert [j.company for j in filters.apply_filters(jobs, profile, now=NOW)[0]] == ["Gig"]
+    profile.work_type = "fulltime"
+    assert [j.company for j in filters.apply_filters(jobs, profile, now=NOW)[0]] == ["Full"]
+
+
+def test_junior_ranks_above_equal_match(profile):
+    jr = make_job("Junior AI Automation Engineer", company="A")
+    mid = make_job("AI Automation Engineer", company="B")
+    filters.apply_filters([jr, mid], profile, now=NOW)
+    assert filters.keyword_score(jr, RESUME["skills"], profile) > filters.keyword_score(mid, RESUME["skills"], profile)
+
+
+def test_sheet_row_has_new_columns():
+    from jobpilot.sheet import row_for
+    j = make_job("Junior AI Engineer")
+    j.is_junior, j.is_freelance, j.job_type = True, True, "Contract"
+    row = dict(zip(HEADERS, row_for(j)))
+    assert len(row_for(j)) == len(HEADERS)
+    assert (row["Level"], row["Freelance / Contract"], row["Job type"]) == ("Junior / Fresher", "Yes", "Contract")
