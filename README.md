@@ -35,7 +35,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # add your OpenAI key and Google Sheet id
 cp master_resume.example.json master_resume.json   # then add your details
-pytest -q                   # 16 offline tests
+pytest -q                   # 25 offline tests
 python -m jobpilot.main --dry-run   # search + filter only, prints the top matches
 python -m jobpilot.main             # full run
 ```
@@ -53,8 +53,14 @@ On a server instead: `crontab -e` and add
 7 2,14 * * * cd /home/ubuntu/jobpilot && .venv/bin/python -m jobpilot.main >> logs.txt 2>&1
 ```
 
+## Junior roles and freelance work
+- Junior, entry-level, graduate and fresher roles are detected from the title (and the AI's reading of the posting), searched for explicitly, and ranked first.
+- Freelance, contract and part-time work is detected from the job type, title and description, plus an extra contractor search on Himalayas. The sheet shows **Level** and **Freelance / Contract** columns.
+- `work_type` in `profile.toml`: `"both"` (default), `"fulltime"` or `"freelance"`.
+- Freelance marketplaces (Upwork, Fiverr) are not searched: their terms forbid automated access. Use their own saved-search alerts.
+
 ## Tuning
-Edit `profile.toml`: search terms, words that exclude a title (e.g. "senior"), location limits, max age, minimum fit score, startup career pages to watch.
+Edit `profile.toml`: search terms, words that exclude a title (e.g. "senior"), junior and freelance keywords, work type, location limits, max age, minimum fit score, startup career pages to watch.
 
 ## Cost
 About 2 AI calls per new matching job with gpt-4o-mini, typically a few US cents per day.

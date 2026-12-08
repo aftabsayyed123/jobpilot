@@ -1,7 +1,20 @@
 # JobPilot search profile: edit this file to change what gets found.
 
+# "both" (default), "fulltime" (skip freelance/contract) or "freelance" (only freelance/contract)
+work_type = "both"
+
+# Titles with these words are marked Junior and ranked first
+junior_title_words = ["junior", "jr.", "jr ", "entry level", "entry-level", "graduate", "fresher", "associate", "trainee", "apprentice", " i ", " 1 ", "level 1"]
+
+# Job type, title or description with these words is marked Freelance / Contract
+freelance_words = ["freelance", "freelancer", "contract", "contractor", "part-time", "part time", "temporary", "project-based", "per hour", "hourly", "gig"]
+
 # Words searched on boards that support search
-search_terms = ["ai automation", "automation engineer", "n8n", "workflow automation", "ai agent", "llm engineer", "rag", "zapier make automation", "ai integration"]
+search_terms = [
+  "ai automation", "automation engineer", "n8n", "workflow automation", "ai agent", "llm engineer", "rag", "zapier make automation", "ai integration",
+  "junior ai", "junior automation", "entry level ai", "junior python", "graduate ai",
+  "ai automation freelance", "n8n freelance", "automation contract", "ai agent contract"
+]
 jobicy_tags = ["automation", "python", "ai"]
 
 # Core AI-automation terms. A job is kept only if its TITLE has one of these,
