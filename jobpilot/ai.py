@@ -10,11 +10,27 @@ from __future__ import annotations
 import json
 import logging
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .models import Job
 
 log = logging.getLogger(__name__)
+
+
+# LLMs don't always return exactly the JSON shape we ask for. These helpers
+# accept the common variations (a list where we wanted text, and so on)
+# instead of throwing the whole answer away.
+
+def _as_text(v):
+    if isinstance(v, list):
+        return " ".join(str(x).strip() for x in v)
+    return v
+
+
+def _as_list(v):
+    if isinstance(v, str):
+        return [s.strip() for s in v.replace(";", ",").split(",") if s.strip()]
+    return v
 
 
 class FitResult(BaseModel):
@@ -26,6 +42,9 @@ class FitResult(BaseModel):
     missing_skills: list[str]
     reason: str
 
+    _text = field_validator("what_they_want", "reason", "level", mode="before")(_as_text)
+    _lists = field_validator("matched_skills", "missing_skills", mode="before")(_as_list)
+
 
 class TailoredResume(BaseModel):
     headline: str
@@ -34,6 +53,24 @@ class TailoredResume(BaseModel):
     experience_bullets: dict[str, list[str]]   # company -> bullets (rephrased from master)
     project_order: list[str]                    # project names, most relevant first
     cover_note: str                             # 120–180 words, plain text
+
+    _text = field_validator("headline", "summary", "cover_note", mode="before")(_as_text)
+    _lists = field_validator("skills", "project_order", mode="before")(_as_list)
+
+    @field_validator("experience_bullets", mode="before")
+    @classmethod
+    def _bullets_by_company(cls, v):
+        """Accepts {"Company": [...]}, [{"company": ..., "bullets": [...]}],
+        or a flat list of bullets. A flat list can't be matched to companies
+        safely, so it becomes {} and validate_tailored() falls back to the
+        original bullets for every company."""
+        if isinstance(v, dict):
+            return {k: _as_list(b) if isinstance(b, str) else b for k, b in v.items()}
+        if isinstance(v, list):
+            if all(isinstance(x, dict) and "company" in x for x in v):
+                return {x["company"]: x.get("bullets", []) for x in v}
+            return {}
+        return v
 
 
 FIT_PROMPT = """You screen remote jobs for one candidate. Score how well the job fits.
@@ -47,10 +84,18 @@ Location: {location}
 Description:
 {description}
 
-Rules: score 0-100. Score low (<40) if the role needs 4+ years of software engineering, a degree the
-candidate lacks, on-site work, or skills mostly missing from the resume. Prefer AI automation, n8n/Make,
-AI agents, RAG, Python APIs, CRM and support automation, junior/mid level, startups and freelance.
-Return only JSON with keys: fit_score, level, is_freelance, what_they_want, matched_skills, missing_skills, reason."""
+Rules: score 0-100. Be strict: 60+ means the candidate could realistically get an interview.
+Score low (<40) if the role needs 4+ years of software engineering, a degree the candidate lacks,
+on-site work, or skills mostly missing from the resume. Score below 30 if the posting is not written
+in English, or if it is mainly data science, machine learning research, BI/analytics, sales or marketing.
+Prefer AI automation, n8n/Make, AI agents, RAG, Python APIs, CRM and support automation,
+junior/mid level, startups and freelance.
+
+Return only JSON in exactly this shape:
+{{"fit_score": 72, "level": "mid", "is_freelance": false,
+  "what_they_want": "2-3 sentences as ONE string",
+  "matched_skills": ["skill", "skill"], "missing_skills": ["skill"],
+  "reason": "one sentence"}}"""
 
 TAILOR_PROMPT = """Tailor this candidate's resume for one job. STRICT RULES:
 - Use ONLY facts in the resume JSON. Never invent skills, tools, employers, dates, numbers or results.
@@ -68,7 +113,13 @@ What they want: {what_they_want}
 Description:
 {description}
 
-Return only JSON with keys: headline, summary, skills, experience_bullets, project_order, cover_note."""
+Return only JSON in exactly this shape. experience_bullets is an OBJECT whose keys are the exact
+company names from the resume:
+{{"headline": "one line", "summary": "3-4 sentences as ONE string",
+  "skills": ["skill", "skill"],
+  "experience_bullets": {{"<company name>": ["bullet", "bullet"], "<company name>": ["bullet"]}},
+  "project_order": ["<project name>", "<project name>"],
+  "cover_note": "120-180 words as ONE string"}}"""
 
 
 def _chat_json(client, model: str, prompt: str) -> dict:
