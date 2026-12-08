@@ -1,0 +1,8 @@
+.env
+google-credentials.json
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+output/
+master_resume.json
