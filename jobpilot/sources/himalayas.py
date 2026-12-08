@@ -49,14 +49,15 @@ def _salary(j: dict) -> str:
 
 def fetch(session, profile) -> list[Job]:
     out: list[Job] = []
+    base = {"sort": "recent", "seniority": ",".join(profile.himalayas_seniority), "page": 1}
     for q in profile.search_terms:
-        params = {
-            "q": q,
-            "sort": "recent",
-            "seniority": ",".join(profile.himalayas_seniority),
-            "page": 1,
-        }
-        r = session.get(URL, params=params, timeout=30)
+        r = session.get(URL, params={**base, "q": q}, timeout=30)
         r.raise_for_status()
         out.extend(parse(r.json()))
+    if profile.work_type != "fulltime":
+        # Extra pass for contractor / freelance roles
+        for q in ("ai automation", "automation", "ai agent", "n8n", "python"):
+            r = session.get(URL, params={**base, "q": q, "employment_type": "Contractor,Part Time"}, timeout=30)
+            r.raise_for_status()
+            out.extend(parse(r.json()))
     return out
