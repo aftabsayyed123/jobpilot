@@ -40,6 +40,12 @@ class Job:
     resume_path: str = ""
     cover_note: str = ""
 
+    # Filled in by the Apply agent
+    apply_method: str = ""        # "Email" or "Form"
+    apply_email: str = ""         # contact address when the post says "send your CV to ..."
+    outreach_message: str = ""    # short LinkedIn / email note to the hiring manager
+    form_answers: str = ""        # ready answers for common application-form questions
+
     @property
     def key(self) -> str:
         """Stable id used to avoid logging the same job twice.

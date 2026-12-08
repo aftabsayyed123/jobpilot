@@ -48,6 +48,9 @@ class Settings:
     google_credentials_file: str | None
     output_dir: Path
     db_path: Path
+    gmail_address: str | None = None
+    gmail_app_password: str | None = None
+    notify_email: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -59,6 +62,9 @@ class Settings:
             google_credentials_file=os.getenv("GOOGLE_CREDENTIALS_FILE", str(ROOT / "google-credentials.json")),
             output_dir=Path(os.getenv("OUTPUT_DIR", ROOT / "output")),
             db_path=Path(os.getenv("DB_PATH", ROOT / "data" / "jobpilot.db")),
+            gmail_address=os.getenv("GMAIL_ADDRESS") or None,
+            gmail_app_password=(os.getenv("GMAIL_APP_PASSWORD") or "").replace(" ", "") or None,
+            notify_email=os.getenv("NOTIFY_EMAIL") or os.getenv("GMAIL_ADDRESS") or None,
         )
 
 

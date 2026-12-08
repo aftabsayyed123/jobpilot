@@ -175,3 +175,123 @@ def validate_tailored(t: TailoredResume, resume: dict) -> TailoredResume:
     order = [n for n in t.project_order if n in names]
     t.project_order = order + [n for n in names if n not in order]
     return t
+
+
+# ---------------------------------------------------------------- Apply agent
+
+class ApplicationPack(BaseModel):
+    email_subject: str
+    email_body: str          # 120-180 words, to the hiring contact, mentions attached resume
+    outreach_message: str    # under 300 characters, for LinkedIn / a short email
+    why_this_company: str
+    why_you: str
+    best_project: str
+
+    _text = field_validator("email_subject", "email_body", "outreach_message", "why_this_company",
+                            "why_you", "best_project", mode="before")(_as_text)
+
+
+APPLY_PROMPT = """Write application material for one candidate and one job. STRICT RULES:
+- Use ONLY facts from the resume JSON. Never invent experience, tools, numbers, results or availability.
+- Plain, confident, specific; no clichés ("passionate", "rockstar", "I am writing to apply").
+- Mention the live SupportPilot demo only if it is relevant to the role.
+- Do not promise salary, start dates or anything else not in the resume.
+
+Resume JSON:
+{resume}
+
+Job: {title} at {company}
+What they want: {what_they_want}
+Description:
+{description}
+
+Return only JSON in exactly this shape:
+{{"email_subject": "short subject naming the role",
+  "email_body": "120-180 words, greeting to the hiring team, why this role, 2 relevant proofs from the resume, that the resume is attached, sign-off with name",
+  "outreach_message": "under 300 characters for LinkedIn to the hiring manager",
+  "why_this_company": "2-3 sentences for a 'Why us?' form field",
+  "why_you": "2-3 sentences for a 'Why are you a good fit?' form field",
+  "best_project": "2-3 sentences describing the most relevant project from the resume"}}"""
+
+
+def application_pack(client, model: str, job: Job, resume: dict) -> ApplicationPack | None:
+    prompt = APPLY_PROMPT.format(
+        resume=json.dumps(resume), title=job.title, company=job.company,
+        what_they_want=job.what_they_want, description=job.description[:5000],
+    )
+    try:
+        return ApplicationPack(**_chat_json(client, model, prompt))
+    except (ValidationError, json.JSONDecodeError) as e:
+        log.warning("application pack failed for %s: %s", job.title, e)
+        return None
+
+
+# ------------------------------------------------------- Interview prep agent
+
+class PrepQuestion(BaseModel):
+    question: str
+    how_to_answer: str
+
+
+class PrepStory(BaseModel):
+    title: str
+    situation_task: str
+    action: str
+    result: str
+    use_for: str
+
+
+class PrepPack(BaseModel):
+    role_summary: str
+    what_they_will_test: list[str]
+    likely_questions: list[PrepQuestion]
+    your_stories: list[PrepStory]
+    technical_topics: list[str]
+    gaps_and_how_to_handle: list[str]
+    questions_to_ask: list[str]
+    day_before_checklist: list[str]
+
+    _text = field_validator("role_summary", mode="before")(_as_text)
+    _lists = field_validator("what_they_will_test", "technical_topics", "gaps_and_how_to_handle",
+                             "questions_to_ask", "day_before_checklist", mode="before")(_as_list)
+
+
+PREP_PROMPT = """You are an interview coach. The candidate has an interview for this job.
+Prepare them. STRICT RULES:
+- Stories and example answers must use ONLY facts from the resume JSON. Never invent results or numbers.
+- Company information may come only from the job description; say "check their website" where unsure.
+- Be practical and specific to this role, written directly to the candidate ("you").
+
+Resume JSON:
+{resume}
+
+Job: {title} at {company}
+What they want: {what_they_want}
+Skills the candidate matches: {matched}
+Gaps: {gaps}
+Description:
+{description}
+
+Return only JSON in exactly this shape:
+{{"role_summary": "3-4 sentences",
+  "what_they_will_test": ["...", "..."],
+  "likely_questions": [{{"question": "...", "how_to_answer": "2-4 sentences using the candidate's real experience"}}],
+  "your_stories": [{{"title": "...", "situation_task": "...", "action": "...", "result": "...", "use_for": "which questions this story answers"}}],
+  "technical_topics": ["topic: what to revise and why"],
+  "gaps_and_how_to_handle": ["gap: honest way to address it"],
+  "questions_to_ask": ["...", "..."],
+  "day_before_checklist": ["...", "..."]}}
+Give 8-10 likely_questions (mix of behavioural and technical), 3-4 your_stories, 5-8 technical_topics."""
+
+
+def prep_pack(client, model: str, job: Job, resume: dict) -> PrepPack | None:
+    prompt = PREP_PROMPT.format(
+        resume=json.dumps(resume), title=job.title, company=job.company,
+        what_they_want=job.what_they_want, matched=", ".join(job.matched_skills) or "n/a",
+        gaps=", ".join(job.missing_skills) or "n/a", description=job.description[:6000],
+    )
+    try:
+        return PrepPack(**_chat_json(client, model, prompt))
+    except (ValidationError, json.JSONDecodeError) as e:
+        log.warning("prep pack failed for %s: %s", job.title, e)
+        return None
