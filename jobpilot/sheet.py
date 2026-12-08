@@ -16,7 +16,7 @@ from .models import Job
 log = logging.getLogger(__name__)
 
 HEADERS = [
-    "Found (UTC)", "Status", "Fit", "Job title", "Company", "Level / type", "Location", "Who can apply", "Salary",
+    "Found (UTC)", "Status", "Fit", "Job title", "Company", "Level", "Freelance / Contract", "Job type", "Location", "Who can apply", "Salary",
     "Posted (UTC)", "Source", "Apply link", "What they want", "Your matching skills", "Gaps",
     "Why it fits", "Tailored resume file", "Cover note", "Notes",
 ]
@@ -29,7 +29,9 @@ def row_for(job: Job) -> list[str]:
         str(job.fit_score),
         job.title,
         job.company,
-        " / ".join(x for x in (job.seniority, job.job_type) if x),
+        "Junior / Fresher" if job.is_junior else (job.level.capitalize() or job.seniority or "Not stated"),
+        "Yes" if job.is_freelance else "No",
+        job.job_type,
         job.location,
         "Region-locked (check)" if job.region_locked else "Worldwide",
         job.salary,

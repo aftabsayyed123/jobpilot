@@ -89,7 +89,10 @@ Score low (<40) if the role needs 4+ years of software engineering, a degree the
 on-site work, or skills mostly missing from the resume. Score below 30 if the posting is not written
 in English, or if it is mainly data science, machine learning research, BI/analytics, sales or marketing.
 Prefer AI automation, n8n/Make, AI agents, RAG, Python APIs, CRM and support automation,
-junior/mid level, startups and freelance.
+junior, entry-level and fresher roles (the candidate is moving into AI automation from support),
+then mid level; startups and freelance/contract work are welcome.
+level must be one of: "junior", "mid", "senior", "unclear". is_freelance is true for contract,
+freelance, part-time or project-based work.
 
 Return only JSON in exactly this shape:
 {{"fit_score": 72, "level": "mid", "is_freelance": false,

@@ -17,6 +17,9 @@ class Profile:
     exclude_title_words: list[str]
     exclude_location_words: list[str]
     min_core_terms_in_description: int = 3
+    work_type: str = "both"                      # "both", "fulltime" or "freelance"
+    junior_title_words: list[str] = field(default_factory=list)
+    freelance_words: list[str] = field(default_factory=list)
     drop_region_locked: bool = False
     max_age_days: float = 3
     min_fit_score: int = 60

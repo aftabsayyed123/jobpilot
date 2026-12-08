@@ -61,7 +61,7 @@ def run(dry_run: bool = False, only: list[str] | None = None) -> dict:
     for j in new:  # cheap pre-rank so the best go to the AI first
         j.fit_score = filters.keyword_score(j, resume["skills"], profile)
     # Jobs anyone can apply to go first, so they get the tailored resumes first
-    new.sort(key=lambda j: (not j.region_locked, j.fit_score), reverse=True)
+    new.sort(key=lambda j: (not j.region_locked, j.is_junior, j.fit_score), reverse=True)
 
     if dry_run:
         for j in new[:30]:
@@ -86,8 +86,14 @@ def run(dry_run: bool = False, only: list[str] | None = None) -> dict:
                 j.fit_score, j.fit_reason = fit.fit_score, fit.reason
                 j.what_they_want = fit.what_they_want
                 j.matched_skills, j.missing_skills = fit.matched_skills, fit.missing_skills
+                j.level = fit.level
+                j.is_freelance = j.is_freelance or fit.is_freelance
+                j.is_junior = j.is_junior or fit.level == "junior"
                 if fit.level == "senior":
                     j.fit_score = min(j.fit_score, 40)
+                if not filters.matches_work_type(j, profile):
+                    store.mark(j.key, j.title, j.company, j.fit_score)
+                    continue
         store.mark(j.key, j.title, j.company, j.fit_score)
         if j.fit_score < profile.min_fit_score:
             continue

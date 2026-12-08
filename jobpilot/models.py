@@ -29,6 +29,9 @@ class Job:
 
     # Filled in later by filters / scoring / tailoring
     region_locked: bool = False   # job says e.g. "US only"
+    is_freelance: bool = False    # contract / freelance / part-time gig
+    is_junior: bool = False       # junior, entry-level, graduate or fresher role
+    level: str = ""               # AI's read of the level: junior / mid / senior
     fit_score: int = 0
     fit_reason: str = ""
     what_they_want: str = ""
@@ -43,9 +46,12 @@ class Job:
 
         The same job is often cross-posted to several boards, so the key is built
         from company + title (normalised), not from the board's own id.
+        Bracketed parts are dropped, so "Data Rater (Poland)" and
+        "Data Rater (Latvia)" from one company count as the same job.
         """
         norm = lambda s: re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
-        raw = f"{norm(self.company)}|{norm(self.title)}"
+        title = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", self.title)
+        raw = f"{norm(self.company)}|{norm(title)}"
         return hashlib.sha1(raw.encode()).hexdigest()[:16]
 
     def age_days(self, now: datetime | None = None) -> float:
