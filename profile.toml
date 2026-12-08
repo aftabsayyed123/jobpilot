@@ -16,7 +16,9 @@ exclude_title_words = [
   "sales", "account executive", "marketing", "accountant", "bookkeep", "legal", "lawyer", "privacy", "recruiter",
   "evangelist", "qa ", "quality", "test automation", "sdet", "security", "devops", " sre ", "hardware", "embedded",
   "industrial automation", "plc", "scada",
-  "engenheiro", "desenvolvedor", "pleno", "h/f", "m/w/d", "(w/m/d)", "chargé", "administrateur", "entwickler", "ingeniero", "desarrollador"
+  "rater", "annotator", "labeler", "labeller", "ai trainer",
+  "analyst", "analista", "cientista", "dados", "júnior", "automações", "programador", "técnico",
+  "engenheiro", "especialista", "desenvolvedor", "pleno", "h/f", "m/w/d", "m/f/d", "(w/m/d)", "chargé", "administrateur", "entwickler", "ingeniero", "desarrollador"
 ]
 
 # Search is worldwide. Jobs limited to one country/region are KEPT and labelled
@@ -33,6 +35,6 @@ himalayas_seniority = ["Entry-level", "Mid-level"]
 
 # Startup career pages to watch (Greenhouse / Lever / Ashby slugs)
 [ats_companies]
-greenhouse = []
+greenhouse = ["vercel", "airtable", "gitlab"]
 lever = []
-ashby = []
+ashby = ["n8n", "zapier", "langchain", "relevanceai", "vapi", "elevenlabs", "cohere", "replit", "supabase", "pinecone"]
